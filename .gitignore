@@ -1,0 +1,19 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs & temporary files
+*.log
+tmp/
+.tmp/
+
+# Node (kept clean — no runtime dependencies expected)
+node_modules/
+
+# Test artifacts & screenshots
+test-results/
+playwright-report/

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <meta
+      name="description"
+      content="LN Shelf — A responsive, offline-first EPUB library and light-novel reading Progressive Web App."
+    />
+    <meta name="theme-color" content="#0f131a" id="meta-theme-color" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>LN Shelf — Library</title>
+
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+
+    <link rel="stylesheet" href="./src/styles/tokens.css" />
+    <link rel="stylesheet" href="./src/styles/reset.css" />
+    <link rel="stylesheet" href="./src/styles/layout.css" />
+    <link rel="stylesheet" href="./src/styles/components.css" />
+    <link rel="stylesheet" href="./src/styles/library.css" />
+    <link rel="stylesheet" href="./src/styles/reader.css" />
+    <link rel="stylesheet" href="./src/styles/bookmarks.css" />
+    <link rel="stylesheet" href="./src/styles/gallery.css" />
+    <link rel="stylesheet" href="./src/styles/backup.css" />
+  </head>
+  <body>
+    <a class="skip-link" id="skip-to-main" href="#main-content">
+      Skip to main content
+    </a>
+
+    <div
+      class="app-shell"
+      id="app-shell"
+      data-sidebar-collapsed="false"
+      data-context-open="false"
+    >
+      <!-- Left Sidebar (Desktop >= 1200px) / Left Navigation Rail (Tablet 768–1199px) -->
+      <aside class="shell-sidebar" id="shell-sidebar" aria-label="Application navigation">
+        <div class="sidebar-header">
+          <a class="sidebar-brand" href="#/library" data-route-link="library" aria-label="LN Shelf Library">
+            <span class="brand-mark" id="sidebar-brand-icon" aria-hidden="true"></span>
+            <span class="sidebar-brand-text">
+              <span class="sidebar-brand-name">LN Shelf</span>
+              <span class="sidebar-brand-sub">Offline EPUB Reader</span>
+            </span>
+          </a>
+          <button
+            type="button"
+            class="icon-btn sidebar-collapse-btn desktop-only"
+            id="btn-collapse-sidebar"
+            aria-label="Collapse sidebar"
+            aria-expanded="true"
+            aria-controls="shell-sidebar"
+            title="Collapse sidebar"
+          ></button>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Primary sections">
+          <ul class="sidebar-nav-list" id="sidebar-nav-list"></ul>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-footer-meta">
+            <span class="section-label">LN Shelf · Offline PWA</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Top Contextual Bar -->
+      <header class="shell-topbar" id="shell-topbar">
+        <div class="topbar-start">
+          <a class="topbar-brand" href="#/library" data-route-link="library" aria-label="LN Shelf home">
+            <span class="brand-mark" id="topbar-brand-icon" aria-hidden="true"></span>
+          </a>
+          <div class="topbar-route-meta">
+            <span class="topbar-eyebrow">LN Shelf</span>
+            <span class="topbar-title" id="topbar-route-title">Library</span>
+          </div>
+        </div>
+
+        <div class="topbar-end">
+          <span
+            class="status-pill status-pill--online"
+            id="topbar-connectivity-pill"
+            aria-label="Network status"
+          >
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-text">Online</span>
+          </span>
+
+          <button
+            type="button"
+            class="icon-btn theme-quick-btn"
+            id="btn-cycle-theme"
+            aria-label="Switch theme (current: Midnight)"
+            title="Switch visual theme"
+          ></button>
+
+          <button
+            type="button"
+            class="icon-btn desktop-only"
+            id="btn-toggle-context"
+            aria-label="Toggle contextual panel"
+            aria-expanded="false"
+            aria-controls="context-panel"
+            title="Toggle right contextual panel"
+          ></button>
+        </div>
+      </header>
+
+      <!-- Primary Workspace Content -->
+      <main class="shell-main" id="main-content" tabindex="-1">
+        <div id="shell-banner-slot"></div>
+        <div id="view-root"></div>
+      </main>
+
+      <!-- Desktop Toggleable Persistent Right Contextual Panel (>= 1200px) -->
+      <aside
+        class="shell-context-panel"
+        id="context-panel"
+        aria-label="Contextual inspector panel"
+        aria-hidden="true"
+      >
+        <div class="context-panel-header">
+          <h2 class="context-panel-title" id="context-panel-title">Context</h2>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-close-context"
+            aria-label="Close contextual panel"
+            title="Close panel (Escape)"
+          ></button>
+        </div>
+        <div id="context-panel-body"></div>
+      </aside>
+
+      <!-- Phone Bottom Navigation Bar (< 768px) -->
+      <nav class="shell-bottom-nav" id="shell-bottom-nav" aria-label="Primary navigation">
+        <ul class="bottom-nav-list" id="bottom-nav-list"></ul>
+      </nav>
+    </div>
+
+    <!-- Accessible Live Announcements & Non-Intrusive Toasts -->
+    <div
+      class="sr-only"
+      id="aria-live-status"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+    <script src="./vendor/jszip.min.js" defer></script>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

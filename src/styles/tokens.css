@@ -1,0 +1,355 @@
+/* ==========================================================================
+   LN Shelf — Design Tokens & Theme Definitions
+   Four curated reading themes (Midnight default; AMOLED black reserved for
+   future reader customization). Zero external font or icon CDNs.
+   ========================================================================== */
+
+:root {
+  /* Local system typography stacks */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+    Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  /* Fluid typographic scale */
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 1rem;       /* 16px */
+  --text-md: 1.125rem;     /* 18px */
+  --text-lg: 1.25rem;      /* 20px */
+  --text-xl: 1.5rem;       /* 24px */
+  --text-2xl: 1.875rem;    /* 30px */
+
+  /* Line heights */
+  --leading-tight: 1.25;
+  --leading-snug: 1.4;
+  --leading-normal: 1.55;
+  --leading-reading: 1.82;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+
+  /* Shell geometry & reading measure */
+  --topbar-height: 58px;
+  --bottom-nav-height: 62px;
+  --rail-width: 82px;
+  --sidebar-width: 248px;
+  --sidebar-collapsed-width: 80px;
+  --context-panel-width: 312px;
+  --touch-target-min: 44px;
+  --content-max-width: 1180px;
+  --reading-max-width: 44rem; /* ~704px comfortable long-form measure */
+
+  /* Safe-area insets */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-nav: 30;
+  --z-overlay: 40;
+  --z-toast: 60;
+  --z-skip: 100;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+
+  /* Default theme: Midnight (deep ink-slate, distinct from true AMOLED black) */
+  color-scheme: dark;
+  --bg-canvas: #0f131a;
+  --bg-surface: #151a24;
+  --bg-surface-elevated: #1c2230;
+  --bg-surface-subtle: #121720;
+  --bg-interactive: rgba(235, 230, 220, 0.06);
+  --bg-interactive-hover: rgba(235, 230, 220, 0.11);
+  --bg-accent-soft: rgba(217, 155, 92, 0.15);
+
+  --text-primary: #ebe6dc;
+  --text-secondary: #a5adbd;
+  --text-muted: #7f8799;
+
+  --border-subtle: rgba(235, 230, 220, 0.08);
+  --border-strong: rgba(235, 230, 220, 0.18);
+
+  --accent: #d99b5c;
+  --accent-hover: #e5ad72;
+  --accent-contrast: #14100c;
+
+  --status-online: #5db386;
+  --status-online-soft: rgba(93, 179, 134, 0.14);
+  --status-offline: #df845d;
+  --status-offline-soft: rgba(223, 132, 93, 0.16);
+
+  --focus-ring: #e8b074;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+/* Theme: Midnight (explicit selector matches :root default) */
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --bg-canvas: #0f131a;
+  --bg-surface: #151a24;
+  --bg-surface-elevated: #1c2230;
+  --bg-surface-subtle: #121720;
+  --bg-interactive: rgba(235, 230, 220, 0.06);
+  --bg-interactive-hover: rgba(235, 230, 220, 0.11);
+  --bg-accent-soft: rgba(217, 155, 92, 0.15);
+
+  --text-primary: #ebe6dc;
+  --text-secondary: #a5adbd;
+  --text-muted: #7f8799;
+
+  --border-subtle: rgba(235, 230, 220, 0.08);
+  --border-strong: rgba(235, 230, 220, 0.18);
+
+  --accent: #d99b5c;
+  --accent-hover: #e5ad72;
+  --accent-contrast: #14100c;
+
+  --status-online: #5db386;
+  --status-online-soft: rgba(93, 179, 134, 0.14);
+  --status-offline: #df845d;
+  --status-offline-soft: rgba(223, 132, 93, 0.16);
+
+  --focus-ring: #e8b074;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+/* Theme: Dusk (low-glare twilight slate) */
+:root[data-theme="dusk"] {
+  color-scheme: dark;
+  --bg-canvas: #1d222b;
+  --bg-surface: #252b36;
+  --bg-surface-elevated: #2e3644;
+  --bg-surface-subtle: #212731;
+  --bg-interactive: rgba(236, 239, 245, 0.06);
+  --bg-interactive-hover: rgba(236, 239, 245, 0.12);
+  --bg-accent-soft: rgba(216, 143, 102, 0.17);
+
+  --text-primary: #e8ebf1;
+  --text-secondary: #aab2c2;
+  --text-muted: #8690a3;
+
+  --border-subtle: rgba(232, 235, 241, 0.09);
+  --border-strong: rgba(232, 235, 241, 0.19);
+
+  --accent: #d88f66;
+  --accent-hover: #e5a27c;
+  --accent-contrast: #1a120d;
+
+  --status-online: #68bf91;
+  --status-online-soft: rgba(104, 191, 145, 0.15);
+  --status-offline: #e28d68;
+  --status-offline-soft: rgba(226, 141, 104, 0.17);
+
+  --focus-ring: #e5a27c;
+  --shadow-sm: 0 1px 2px rgba(8, 10, 14, 0.28);
+  --shadow-md: 0 10px 28px rgba(8, 10, 14, 0.34);
+}
+
+/* Theme: Sepia (warm archival book paper) */
+:root[data-theme="sepia"] {
+  color-scheme: light;
+  --bg-canvas: #f3ebd8;
+  --bg-surface: #ebe0c8;
+  --bg-surface-elevated: #faf4e6;
+  --bg-surface-subtle: #efe5cf;
+  --bg-interactive: rgba(52, 40, 29, 0.06);
+  --bg-interactive-hover: rgba(52, 40, 29, 0.11);
+  --bg-accent-soft: rgba(164, 74, 42, 0.12);
+
+  --text-primary: #34281d;
+  --text-secondary: #5e4d3c;
+  --text-muted: #786552;
+
+  --border-subtle: rgba(52, 40, 29, 0.12);
+  --border-strong: rgba(52, 40, 29, 0.24);
+
+  --accent: #a44a2a;
+  --accent-hover: #8a3c20;
+  --accent-contrast: #fdf9f2;
+
+  --status-online: #2b754e;
+  --status-online-soft: rgba(43, 117, 78, 0.12);
+  --status-offline: #ad492a;
+  --status-offline-soft: rgba(173, 73, 42, 0.13);
+
+  --focus-ring: #a44a2a;
+  --shadow-sm: 0 1px 2px rgba(52, 40, 29, 0.08);
+  --shadow-md: 0 10px 26px rgba(52, 40, 29, 0.1);
+}
+
+/* Theme: Paper (clean editorial ivory) */
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --bg-canvas: #f9f7f2;
+  --bg-surface: #f1eee7;
+  --bg-surface-elevated: #ffffff;
+  --bg-surface-subtle: #f4f1ea;
+  --bg-interactive: rgba(27, 30, 35, 0.05);
+  --bg-interactive-hover: rgba(27, 30, 35, 0.1);
+  --bg-accent-soft: rgba(176, 67, 45, 0.11);
+
+  --text-primary: #1b1e23;
+  --text-secondary: #505663;
+  --text-muted: #6c7381;
+
+  --border-subtle: rgba(27, 30, 35, 0.09);
+  --border-strong: rgba(27, 30, 35, 0.2);
+
+  --accent: #b0432d;
+  --accent-hover: #943522;
+  --accent-contrast: #ffffff;
+
+  --status-online: #24744b;
+  --status-online-soft: rgba(36, 116, 75, 0.11);
+  --status-offline: #b4482e;
+  --status-offline-soft: rgba(180, 72, 46, 0.12);
+
+  --focus-ring: #b0432d;
+  --shadow-sm: 0 1px 2px rgba(20, 24, 32, 0.06);
+  --shadow-md: 0 10px 26px rgba(20, 24, 32, 0.08);
+}
+
+/* ==========================================================================
+   Scoped Reader Surface Themes (Phase 6 — Stage 2)
+   Applied strictly to the Reader canvas & controls (`data-reader-theme`) so
+   true AMOLED Black or per-reader theme overrides never mutate global
+   `:root[data-theme]` across Library or Settings.
+   ========================================================================== */
+
+[data-reader-theme="midnight"] {
+  color-scheme: dark;
+  --bg-canvas: #0f131a;
+  --bg-surface: #151a24;
+  --bg-surface-elevated: #1c2230;
+  --bg-surface-subtle: #121720;
+  --bg-interactive: rgba(235, 230, 220, 0.06);
+  --bg-interactive-hover: rgba(235, 230, 220, 0.11);
+  --bg-accent-soft: rgba(217, 155, 92, 0.15);
+  --text-primary: #ebe6dc;
+  --text-secondary: #a5adbd;
+  --text-muted: #7f8799;
+  --border-subtle: rgba(235, 230, 220, 0.08);
+  --border-strong: rgba(235, 230, 220, 0.18);
+  --accent: #d99b5c;
+  --accent-hover: #e5ad72;
+  --accent-contrast: #14100c;
+  --focus-ring: #e8b074;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+[data-reader-theme="dusk"] {
+  color-scheme: dark;
+  --bg-canvas: #1d222b;
+  --bg-surface: #252b36;
+  --bg-surface-elevated: #2e3644;
+  --bg-surface-subtle: #212731;
+  --bg-interactive: rgba(236, 239, 245, 0.06);
+  --bg-interactive-hover: rgba(236, 239, 245, 0.12);
+  --bg-accent-soft: rgba(216, 143, 102, 0.17);
+  --text-primary: #e8ebf1;
+  --text-secondary: #aab2c2;
+  --text-muted: #8690a3;
+  --border-subtle: rgba(232, 235, 241, 0.09);
+  --border-strong: rgba(232, 235, 241, 0.19);
+  --accent: #d88f66;
+  --accent-hover: #e5a27c;
+  --accent-contrast: #1a120d;
+  --focus-ring: #e5a27c;
+  --shadow-sm: 0 1px 2px rgba(8, 10, 14, 0.28);
+  --shadow-md: 0 10px 28px rgba(8, 10, 14, 0.34);
+}
+
+[data-reader-theme="sepia"] {
+  color-scheme: light;
+  --bg-canvas: #f3ebd8;
+  --bg-surface: #ebe0c8;
+  --bg-surface-elevated: #faf4e6;
+  --bg-surface-subtle: #efe5cf;
+  --bg-interactive: rgba(52, 40, 29, 0.06);
+  --bg-interactive-hover: rgba(52, 40, 29, 0.11);
+  --bg-accent-soft: rgba(164, 74, 42, 0.12);
+  --text-primary: #34281d;
+  --text-secondary: #5e4d3c;
+  --text-muted: #6c5a48;
+  --border-subtle: rgba(52, 40, 29, 0.12);
+  --border-strong: rgba(52, 40, 29, 0.24);
+  --accent: #a44a2a;
+  --accent-hover: #8a3c20;
+  --accent-contrast: #fdf9f2;
+  --focus-ring: #a44a2a;
+  --shadow-sm: 0 1px 2px rgba(52, 40, 29, 0.08);
+  --shadow-md: 0 10px 26px rgba(52, 40, 29, 0.1);
+}
+
+[data-reader-theme="paper"] {
+  color-scheme: light;
+  --bg-canvas: #f9f7f2;
+  --bg-surface: #f1eee7;
+  --bg-surface-elevated: #ffffff;
+  --bg-surface-subtle: #f4f1ea;
+  --bg-interactive: rgba(27, 30, 35, 0.05);
+  --bg-interactive-hover: rgba(27, 30, 35, 0.1);
+  --bg-accent-soft: rgba(176, 67, 45, 0.11);
+  --text-primary: #1b1e23;
+  --text-secondary: #505663;
+  --text-muted: #5d6472;
+  --border-subtle: rgba(27, 30, 35, 0.09);
+  --border-strong: rgba(27, 30, 35, 0.2);
+  --accent: #b0432d;
+  --accent-hover: #943522;
+  --accent-contrast: #ffffff;
+  --focus-ring: #b0432d;
+  --shadow-sm: 0 1px 2px rgba(20, 24, 32, 0.06);
+  --shadow-md: 0 10px 26px rgba(20, 24, 32, 0.08);
+}
+
+/* Reader-Only Theme: AMOLED Black (true #000000 OLED canvas) */
+[data-reader-theme="amoled"] {
+  color-scheme: dark;
+  --bg-canvas: #000000;
+  --bg-surface: #080a0e;
+  --bg-surface-elevated: #11141c;
+  --bg-surface-subtle: #05070a;
+  --bg-interactive: rgba(236, 232, 224, 0.07);
+  --bg-interactive-hover: rgba(236, 232, 224, 0.14);
+  --bg-accent-soft: rgba(226, 164, 100, 0.16);
+  --text-primary: #ece8e0;
+  --text-secondary: #adb5c4;
+  --text-muted: #8d96a8;
+  --border-subtle: rgba(236, 232, 224, 0.13);
+  --border-strong: rgba(236, 232, 224, 0.25);
+  --accent: #e2a464;
+  --accent-hover: #eeb67c;
+  --accent-contrast: #120d08;
+  --focus-ring: #eeb67c;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.65);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.78);
+}
+
