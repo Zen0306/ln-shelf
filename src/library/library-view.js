@@ -506,6 +506,11 @@ export function createLibraryView({
     }
     if (importBtnEl) {
       importBtnEl.disabled = Boolean(storageUnavailable || importJob);
+      if (importJob) {
+        importBtnEl.setAttribute('aria-busy', 'true');
+      } else {
+        importBtnEl.removeAttribute('aria-busy');
+      }
     }
 
     if (!importSlotEl) return;
@@ -1425,11 +1430,12 @@ export function createLibraryView({
       id: 'epub-file-input',
       className: 'sr-only',
       accept: '.epub,application/epub+zip',
+      multiple: true,
       onChange: (event) => {
         const input = event.target;
-        const selected = input.files && input.files[0];
+        const selected = Array.from(input.files || []);
         input.value = '';
-        if (selected) {
+        if (selected.length > 0) {
           onImportFile(selected);
         }
       },
@@ -1808,8 +1814,8 @@ export function createLibraryView({
           section.classList.remove('library-view--dragover');
           const { storageUnavailable, importJob } = getImportState();
           if (storageUnavailable || importJob) return;
-          const dropped = event.dataTransfer?.files?.[0];
-          if (dropped) {
+          const dropped = Array.from(event.dataTransfer?.files || []);
+          if (dropped.length > 0) {
             onImportFile(dropped);
           }
         },

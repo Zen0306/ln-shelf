@@ -659,62 +659,191 @@ export function createAppShell({
 
   let bookDetailModal = null;
 
-  async function startEpubImport(file) {
-    if (!file || !epubImporter || importJob) return;
-    const controller = new AbortController();
+  async function startEpubImport(fileOrFiles) {
+    if (!fileOrFiles || !epubImporter || importJob) return;
+    const queue = (
+      Array.isArray(fileOrFiles)
+        ? fileOrFiles
+        : typeof fileOrFiles.length === 'number' && typeof fileOrFiles !== 'string'
+          ? Array.from(fileOrFiles)
+          : [fileOrFiles]
+    ).filter(Boolean);
+    if (queue.length === 0) return;
+
+    const total = queue.length;
+    const isBatch = total > 1;
     importFeedback = null;
+
+    // Single-file fast path preserves exact existing messaging & UX
+    if (!isBatch) {
+      const file = queue[0];
+      const controller = new AbortController();
+      importJob = {
+        controller,
+        canceled: false,
+        total: 1,
+        currentIndex: 0,
+        fileName: file.name || 'book.epub',
+        stage: 'validating',
+        percent: 2,
+        message: `Preparing "${file.name || 'book.epub'}"…`,
+      };
+      libraryView.syncImportUi();
+
+      try {
+        const summary = await epubImporter.importFile(file, {
+          signal: controller.signal,
+          onProgress: (progress) => {
+            if (!importJob) return;
+            importJob.stage = progress.stage;
+            importJob.percent = progress.percent;
+            importJob.message = progress.message;
+            libraryView.updateImportProgressDom();
+          },
+        });
+
+        importJob = null;
+        const epCount = Number.isInteger(summary.episodeCount) ? summary.episodeCount : 0;
+        const epLabel = epCount === 1 ? '1 episode' : `${epCount} episodes`;
+        const illLabel =
+          summary.illustrationCount === 1
+            ? '1 illustration'
+            : `${summary.illustrationCount} illustrations`;
+        importFeedback = {
+          kind: 'success',
+          message: `Imported "${summary.book.title}" — ${summary.chapterCount} chapters, ${epLabel}, ${summary.paragraphCount} paragraphs, ${illLabel}.`,
+        };
+        announce(importFeedback.message);
+        showToast(`Imported: ${summary.book.title}`);
+        libraryView.syncImportUi();
+        await libraryView.refresh({ preservePage: true });
+      } catch (error) {
+        importJob = null;
+        const isWarning =
+          error?.code === 'EPUB_DUPLICATE_BOOK' || error?.code === 'EPUB_IMPORT_CANCELED';
+        importFeedback = {
+          kind: isWarning ? 'warning' : 'error',
+          message: error?.userMessage || error?.message || 'Failed to import EPUB file.',
+        };
+        announce(importFeedback.message);
+        showToast(importFeedback.message);
+        libraryView.syncImportUi();
+      }
+      return;
+    }
+
+    // Strictly sequential RAM-safe batch queue (never Promise.all — decompresses 1 EPUB at a time)
+    const importedTitles = [];
+    const skippedDuplicates = [];
+    const failedFiles = [];
+    let canceledCount = 0;
+
     importJob = {
-      controller,
-      fileName: file.name || 'book.epub',
+      controller: new AbortController(),
+      canceled: false,
+      total,
+      currentIndex: 0,
+      fileName: queue[0].name || 'book.epub',
       stage: 'validating',
-      percent: 2,
-      message: `Preparing "${file.name || 'book.epub'}"…`,
+      percent: 1,
+      message: `Importing 1 of ${total}: ${queue[0].name || 'book.epub'}…`,
     };
     libraryView.syncImportUi();
 
-    try {
-      const summary = await epubImporter.importFile(file, {
-        signal: controller.signal,
-        onProgress: (progress) => {
-          if (!importJob) return;
-          importJob.stage = progress.stage;
-          importJob.percent = progress.percent;
-          importJob.message = progress.message;
-          libraryView.updateImportProgressDom();
-        },
-      });
+    for (let i = 0; i < total; i += 1) {
+      if (!importJob || importJob.canceled) {
+        canceledCount = total - i;
+        break;
+      }
 
-      importJob = null;
-      const epCount = Number.isInteger(summary.episodeCount) ? summary.episodeCount : 0;
-      const epLabel = epCount === 1 ? '1 episode' : `${epCount} episodes`;
-      const illLabel =
-        summary.illustrationCount === 1
-          ? '1 illustration'
-          : `${summary.illustrationCount} illustrations`;
-      importFeedback = {
-        kind: 'success',
-        message: `Imported "${summary.book.title}" — ${summary.chapterCount} chapters, ${epLabel}, ${summary.paragraphCount} paragraphs, ${illLabel}.`,
-      };
-      announce(importFeedback.message);
-      showToast(`Imported: ${summary.book.title}`);
-      libraryView.syncImportUi();
+      const file = queue[i];
+      const fileName = file.name || `book-${i + 1}.epub`;
+      const fileController = new AbortController();
+      importJob.controller = fileController;
+      importJob.currentIndex = i;
+      importJob.fileName = fileName;
+      importJob.stage = 'validating';
+      importJob.percent = Math.max(1, Math.min(99, Math.round((i / total) * 100)));
+      importJob.message = `Importing ${i + 1} of ${total}: ${fileName}…`;
+      libraryView.updateImportProgressDom();
+
+      try {
+        const summary = await epubImporter.importFile(file, {
+          signal: fileController.signal,
+          onProgress: (progress) => {
+            if (!importJob || importJob.currentIndex !== i) return;
+            const fileFrac = Math.max(0, Math.min(1, (Number(progress.percent) || 0) / 100));
+            importJob.stage = progress.stage;
+            importJob.percent = Math.max(
+              1,
+              Math.min(99, Math.round(((i + fileFrac) / total) * 100))
+            );
+            importJob.message = `Importing ${i + 1} of ${total}: ${fileName} — ${progress.message}`;
+            libraryView.updateImportProgressDom();
+          },
+        });
+        importedTitles.push(summary.book.title || fileName);
+      } catch (error) {
+        if (error?.code === 'EPUB_IMPORT_CANCELED' || importJob?.canceled) {
+          canceledCount = total - i;
+          break;
+        }
+        if (error?.code === 'EPUB_DUPLICATE_BOOK') {
+          skippedDuplicates.push(fileName);
+        } else {
+          const reason = error?.userMessage || error?.message || 'Invalid EPUB';
+          failedFiles.push(`${fileName} (${reason})`);
+        }
+      }
+    }
+
+    importJob = null;
+
+    const importedCount = importedTitles.length;
+    const dupCount = skippedDuplicates.length;
+    const failCount = failedFiles.length;
+
+    const parts = [
+      `${importedCount} ${importedCount === 1 ? 'volume' : 'volumes'} imported`,
+    ];
+    if (dupCount > 0) {
+      parts.push(`${dupCount} ${dupCount === 1 ? 'duplicate' : 'duplicates'} skipped`);
+    }
+    if (failCount > 0) {
+      const previewFailed = failedFiles.slice(0, 3).join('; ');
+      const extraFailed = failCount > 3 ? ` (+${failCount - 3} more)` : '';
+      parts.push(`${failCount} failed: ${previewFailed}${extraFailed}`);
+    }
+    if (canceledCount > 0) {
+      parts.push(`${canceledCount} canceled`);
+    }
+
+    const kind =
+      failCount > 0 && importedCount === 0
+        ? 'error'
+        : dupCount > 0 || failCount > 0 || canceledCount > 0
+          ? 'warning'
+          : 'success';
+
+    importFeedback = {
+      kind,
+      message: `Batch import complete — ${parts.join(', ')}.`,
+    };
+    announce(importFeedback.message);
+    showToast(
+      importedCount > 0
+        ? `Imported ${importedCount} of ${total} volumes`
+        : importFeedback.message
+    );
+    libraryView.syncImportUi();
+    if (importedCount > 0) {
       await libraryView.refresh({ preservePage: true });
-    } catch (error) {
-      importJob = null;
-      const isWarning =
-        error?.code === 'EPUB_DUPLICATE_BOOK' || error?.code === 'EPUB_IMPORT_CANCELED';
-      importFeedback = {
-        kind: isWarning ? 'warning' : 'error',
-        message: error?.userMessage || error?.message || 'Failed to import EPUB file.',
-      };
-      announce(importFeedback.message);
-      showToast(importFeedback.message);
-      libraryView.syncImportUi();
     }
   }
 
   function cancelActiveImport() {
     if (!importJob) return;
+    importJob.canceled = true;
     importJob.controller.abort();
     announce('Canceling EPUB import…');
   }

@@ -1,14 +1,15 @@
 # LN Shelf — Development Log
 
-## Post-v1.0 (`v1.0.1`): Native Android TTS Bridge (`@capacitor-community/text-to-speech@^8.0.0`) & Vercel Config
+## Post-v1.0 (`v1.0.1`): Native Android TTS Bridge, Multi-File Sequential EPUB Import & Vercel Config
 
 - **Date**: 2026-12-29
 - **Status**: Completed & Pushed to `main` (untagged pending on-device Android verification)
 
 ### Implemented Scope
 - **`vercel.json`**: Added zero-install static deployment config (`"installCommand": ""`, `"buildCommand": ""`, `"outputDirectory": "."`) with `Cache-Control: no-cache` on `/sw.js` and `/manifest.webmanifest`.
-- **`package.json`**, **`src/core/update-checker.js`**, **`sw.js`**: Pinned `@capacitor-community/text-to-speech@^8.0.0` in `devDependencies`, bumped app version to `1.0.1`, and bumped Service Worker to **`ln-shelf-shell-v15` (69 allowlisted local assets, 0 EPUBs cached)**.
-- **`src/core/native-bridge.js`**, **`src/tts/tts-controller.js`**, **`src/reader/listen-mode.js`**, **`src/reader/reader-view.js`**:
+- **`package.json`**, **`src/core/update-checker.js`**, **`sw.js`**: Pinned `@capacitor-community/text-to-speech@^8.0.0` in `devDependencies`, bumped app version to `1.0.1`, and bumped Service Worker to **`ln-shelf-shell-v16` (69 allowlisted local assets, 0 EPUBs cached)**.
+- **Multi-File Sequential EPUB Import (`src/library/library-view.js`, `src/ui/shell.js`)**: Enabled `multiple` selection on `#epub-file-input` and multi-file drag-and-drop on `#epub-dropzone`, added `aria-busy="true"` + disabled lock on `#btn-import-epub` during active imports, implemented a strictly sequential RAM-safe loop (decompressing 1 EPUB at a time, never `Promise.all`) with live `"Importing X of Y: <filename>…"` progress and resilient per-file continuation producing a `role="status"` / `role="alert"` batch summary (imported count, duplicates skipped, failed filenames, canceled count).
+- **Native Android TTS Bridge (`src/core/native-bridge.js`, `src/tts/tts-controller.js`, `src/reader/listen-mode.js`, `src/reader/reader-view.js`)**:
   1. **Pause race guard**: `pause()` increments `utteranceSeq` (and `tts-controller.js` clears `activeUtterance` & increments `speechSessionId` when backend lacks native `resume()`) so a finishing paragraph's `onend` never advances after Pause, while Resume cleanly re-speaks the paused beat.
   2. **Long-paragraph chunking (`chunkSpeechText`)**: Splits paragraphs >3,500 chars cleanly on sentence/whitespace boundaries, firing `onend` only after the final chunk completes and canceling remaining chunks on mid-paragraph `pause()`/`cancel()`.
   3. **Distinct voice names (`formatDistinctNativeVoiceName`)**: Includes `voiceURI` to distinguish Android voices sharing identical locale/country names.
@@ -17,9 +18,9 @@
   6. **`pagehide` speech cleanup**: `reader-view.js` `handlePageHideCleanup()` stops active TTS synchronously in addition to closing dialogs.
 
 ### Verification Results (2026-12-29)
-- **Static audits**: `ALL_REPO_JS_SYNTAX_OK (files_checked=55)`, `ZERO_HTML_SINKS_ALL_SRC_OK`, `SW_V15_TTS_V8_DB_V1_AUDIT_OK { pkgVer: '1.0.1', ttsPinned: true, ver: 'v15', count: 69, missing: [], epubs: 0, dbVer: 1, stores: 10 }`, `[cap:prepare --dry-run] Verified 69 clean static assets`.
-- **All 8 Node ESM unit suites (`68/68 PASS`)**: `test_capacitor_packaging_unit.mjs` (`14/14 PASS`, incl. all 6 Native TTS fix tests) + all 7 Phases 2–8 suites (`54/54 PASS`, incl. `test_phase6_stage3_unit.mjs` `7/7` Web Speech regression).
-- **Playwright suites**: `verify_capacitor_bridge_browser.py` (`6/6 PASS`, incl. Native Android TTS with `window.speechSynthesis = undefined`, voice retry, distinct `voiceURI`, `1.5×`, pause race guard, `pagehide` stop & SW `v15` offline at `/` and `/ln-shelf/`) + `verify_phase8_final_qa.py` (`5/5 PASS`, `0` console/page/CSP/external/leak errors).
+- **Static audits**: `ALL_REPO_JS_SYNTAX_OK (files_checked=55)`, `ZERO_HTML_SINKS_ALL_SRC_OK`, `SW_V16_DB_V1_AUDIT_OK { ver: 'v16', count: 69, dbVer: 1, stores: 10 }`.
+- **All 8 Node ESM unit suites (`68/68 PASS`)**: `test_capacitor_packaging_unit.mjs` (`14/14 PASS`) + all 7 Phases 2–8 suites (`54/54 PASS`).
+- **Playwright suites**: `verify_multifile_import_browser.py` (`4/4 PASS` — `multiple` input, sequential 4-file mixed valid/duplicate/corrupt batch with busy lock & resilient summary, multi-file drag-and-drop, `URL_SPY leaked === 0`, `0` errors) + `verify_capacitor_bridge_browser.py` (`6/6 PASS` — Native Android TTS without `window.speechSynthesis`, `pagehide` stop & SW `v16` offline at `/` and `/ln-shelf/`) + `verify_phase8_final_qa.py` (`5/5 PASS`).
 
 ---
 
