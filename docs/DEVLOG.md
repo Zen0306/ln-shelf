@@ -1,5 +1,28 @@
 # LN Shelf — Development Log
 
+## Post-v1.0 (`v1.0.1`): Native Android TTS Bridge (`@capacitor-community/text-to-speech@^8.0.0`) & Vercel Config
+
+- **Date**: 2026-12-29
+- **Status**: Completed & Pushed to `main` (untagged pending on-device Android verification)
+
+### Implemented Scope
+- **`vercel.json`**: Added zero-install static deployment config (`"installCommand": ""`, `"buildCommand": ""`, `"outputDirectory": "."`) with `Cache-Control: no-cache` on `/sw.js` and `/manifest.webmanifest`.
+- **`package.json`**, **`src/core/update-checker.js`**, **`sw.js`**: Pinned `@capacitor-community/text-to-speech@^8.0.0` in `devDependencies`, bumped app version to `1.0.1`, and bumped Service Worker to **`ln-shelf-shell-v15` (69 allowlisted local assets, 0 EPUBs cached)**.
+- **`src/core/native-bridge.js`**, **`src/tts/tts-controller.js`**, **`src/reader/listen-mode.js`**, **`src/reader/reader-view.js`**:
+  1. **Pause race guard**: `pause()` increments `utteranceSeq` (and `tts-controller.js` clears `activeUtterance` & increments `speechSessionId` when backend lacks native `resume()`) so a finishing paragraph's `onend` never advances after Pause, while Resume cleanly re-speaks the paused beat.
+  2. **Long-paragraph chunking (`chunkSpeechText`)**: Splits paragraphs >3,500 chars cleanly on sentence/whitespace boundaries, firing `onend` only after the final chunk completes and canceling remaining chunks on mid-paragraph `pause()`/`cancel()`.
+  3. **Distinct voice names (`formatDistinctNativeVoiceName`)**: Includes `voiceURI` to distinguish Android voices sharing identical locale/country names.
+  4. **Retryable voice loading**: Never negatively caches empty or rejected `getSupportedVoices()` calls; retries on Listen Mode mount and voice picker `focus`/`pointerdown`.
+  5. **Unsupported language fallback**: Retries once with device default language (`lang` omitted) before surfacing `language-unavailable` cleanly.
+  6. **`pagehide` speech cleanup**: `reader-view.js` `handlePageHideCleanup()` stops active TTS synchronously in addition to closing dialogs.
+
+### Verification Results (2026-12-29)
+- **Static audits**: `ALL_REPO_JS_SYNTAX_OK (files_checked=55)`, `ZERO_HTML_SINKS_ALL_SRC_OK`, `SW_V15_TTS_V8_DB_V1_AUDIT_OK { pkgVer: '1.0.1', ttsPinned: true, ver: 'v15', count: 69, missing: [], epubs: 0, dbVer: 1, stores: 10 }`, `[cap:prepare --dry-run] Verified 69 clean static assets`.
+- **All 8 Node ESM unit suites (`68/68 PASS`)**: `test_capacitor_packaging_unit.mjs` (`14/14 PASS`, incl. all 6 Native TTS fix tests) + all 7 Phases 2–8 suites (`54/54 PASS`, incl. `test_phase6_stage3_unit.mjs` `7/7` Web Speech regression).
+- **Playwright suites**: `verify_capacitor_bridge_browser.py` (`6/6 PASS`, incl. Native Android TTS with `window.speechSynthesis = undefined`, voice retry, distinct `voiceURI`, `1.5×`, pause race guard, `pagehide` stop & SW `v15` offline at `/` and `/ln-shelf/`) + `verify_phase8_final_qa.py` (`5/5 PASS`, `0` console/page/CSP/external/leak errors).
+
+---
+
 ## Post-v1.0: Capacitor Android `.apk` Packaging, Native WebView Guard & GitHub Actions CI
 
 - **Date**: 2026-12-29

@@ -839,6 +839,9 @@ export function createListenMode({
     }
 
     const ttsSnap = ttsController.getState();
+    if (ttsSnap.supported && ttsSnap.voices.length === 0) {
+      ttsController.refreshVoices?.({ emit: false });
+    }
 
     statusPillEl = el('span', {
       className: 'listen-status-pill',
@@ -868,10 +871,19 @@ export function createListenMode({
       'aria-label': 'Sleep timer',
     });
 
+    const retryVoicesIfEmpty = () => {
+      const latest = ttsController.getState();
+      if (latest.supported && latest.voices.length === 0) {
+        ttsController.refreshVoices?.({ emit: false });
+      }
+    };
+
     voiceSelectEl = el('select', {
       className: 'listen-voice-select',
       id: 'select-listen-voice',
       'aria-label': 'Narration voice',
+      onFocus: retryVoicesIfEmpty,
+      onPointerDown: retryVoicesIfEmpty,
       onChange: (event) => {
         const uri = event.target.value || '';
         ttsController.setVoiceUri(uri);

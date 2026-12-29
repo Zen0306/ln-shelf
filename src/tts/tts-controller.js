@@ -22,6 +22,7 @@ import {
   VALID_TTS_RATES,
   DEFAULT_TTS_RATE,
 } from '../db/settings-store.js';
+import { createNativeTtsAdapter } from '../core/native-bridge.js';
 
 export const TTS_STATUSES = Object.freeze({
   IDLE: 'idle',
@@ -201,24 +202,50 @@ export function formatCountdownSeconds(seconds) {
  *   onSleepTimerExpired?: () => void,
  * }} [options]
  */
-export function createTtsController({
-  speechSynthesis = typeof globalThis !== 'undefined' ? globalThis.speechSynthesis : null,
-  UtteranceCtor = typeof globalThis !== 'undefined'
-    ? globalThis.SpeechSynthesisUtterance
-    : null,
-  setTimeoutFn = (...args) => globalThis.setTimeout(...args),
-  clearTimeoutFn = (id) => globalThis.clearTimeout(id),
-  setIntervalFn = (...args) => globalThis.setInterval(...args),
-  clearIntervalFn = (id) => globalThis.clearInterval(id),
-  nowFn = () => Date.now(),
-  initialRate = DEFAULT_TTS_RATE,
-  initialVoiceUri = '',
-  onStateChange = () => {},
-  onBeatStart = () => {},
-  onBeatEnd = () => {},
-  onEpisodeComplete = () => {},
-  onSleepTimerExpired = () => {},
-} = {}) {
+export function createTtsController(options = {}) {
+  const hasExplicitSynth = Object.prototype.hasOwnProperty.call(options, 'speechSynthesis');
+  const hasExplicitCtor = Object.prototype.hasOwnProperty.call(options, 'UtteranceCtor');
+
+  let speechSynthesis = hasExplicitSynth
+    ? options.speechSynthesis
+    : typeof globalThis !== 'undefined'
+      ? globalThis.speechSynthesis
+      : null;
+  let UtteranceCtor = hasExplicitCtor
+    ? options.UtteranceCtor
+    : typeof globalThis !== 'undefined'
+      ? globalThis.SpeechSynthesisUtterance
+      : null;
+
+  const hasWebSpeech = Boolean(
+    speechSynthesis &&
+      typeof speechSynthesis.speak === 'function' &&
+      typeof speechSynthesis.cancel === 'function' &&
+      typeof UtteranceCtor === 'function'
+  );
+  if (!hasExplicitSynth && !hasExplicitCtor && !hasWebSpeech) {
+    const nativeAdapter = createNativeTtsAdapter();
+    if (nativeAdapter) {
+      speechSynthesis = nativeAdapter.speechSynthesis;
+      UtteranceCtor = nativeAdapter.UtteranceCtor;
+    }
+  }
+
+  const {
+    setTimeoutFn = (...args) => globalThis.setTimeout(...args),
+    clearTimeoutFn = (id) => globalThis.clearTimeout(id),
+    setIntervalFn = (...args) => globalThis.setInterval(...args),
+    clearIntervalFn = (id) => globalThis.clearInterval(id),
+    nowFn = () => Date.now(),
+    initialRate = DEFAULT_TTS_RATE,
+    initialVoiceUri = '',
+    onStateChange = () => {},
+    onBeatStart = () => {},
+    onBeatEnd = () => {},
+    onEpisodeComplete = () => {},
+    onSleepTimerExpired = () => {},
+  } = options;
+
   const supported = Boolean(
     speechSynthesis &&
       typeof speechSynthesis.speak === 'function' &&
@@ -542,6 +569,11 @@ export function createTtsController({
 
   function pause() {
     if (destroyed || !supported || status !== TTS_STATUSES.SPEAKING) return false;
+    const canNativeResume = typeof speechSynthesis.resume === 'function';
+    if (!canNativeResume) {
+      speechSessionId += 1;
+      activeUtterance = null;
+    }
     try {
       if (typeof speechSynthesis.pause === 'function') {
         speechSynthesis.pause();

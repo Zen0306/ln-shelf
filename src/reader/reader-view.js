@@ -3127,6 +3127,7 @@ export function createReaderView({
   }
 
   function handlePageHideCleanup() {
+    ttsController?.stop();
     closeBookmarkDialog({ restoreFocus: false });
     navSheet?.closeUnlockDialog({ restoreFocus: false });
   }

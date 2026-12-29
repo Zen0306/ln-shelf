@@ -1,6 +1,6 @@
 {
   "name": "ln-shelf",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "LN Shelf — Responsive, offline-first EPUB library and light-novel reading PWA & Capacitor Android package.",
   "type": "module",
@@ -11,6 +11,7 @@
     "cap:sync": "node scripts/prepare-capacitor-www.mjs && npx cap sync android"
   },
   "devDependencies": {
+    "@capacitor-community/text-to-speech": "^8.0.0",
     "@capacitor/android": "^8.0.0",
     "@capacitor/app": "^8.0.0",
     "@capacitor/cli": "^8.0.0",

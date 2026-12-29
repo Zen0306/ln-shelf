@@ -9,7 +9,7 @@
  *   `https://github.com/Zen0306/ln-shelf/` prefix before exposing it to the UI.
  */
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 export const REPO_OWNER = 'Zen0306';
 export const REPO_NAME = 'ln-shelf';
 export const RELEASES_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
