@@ -77,6 +77,37 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Set Android versionCode and versionName for in-place upgrades
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const gradlePath = "android/app/build.gradle";
+            const versionCode = Number.parseInt(process.env.VERSION_CODE, 10);
+            const versionName = String(process.env.APP_VERSION || "").trim();
+            if (!Number.isInteger(versionCode) || versionCode < 1) {
+              throw new Error(`Invalid VERSION_CODE: ${process.env.VERSION_CODE}`);
+            }
+            if (!versionName) {
+              throw new Error("APP_VERSION is empty");
+            }
+            let src = fs.readFileSync(gradlePath, "utf8");
+            const nextCode = src.replace(/\bversionCode\s+\d+/, `versionCode ${versionCode}`);
+            if (nextCode === src && !new RegExp(`\\bversionCode\\s+${versionCode}\\b`).test(src)) {
+              throw new Error("Failed to patch versionCode in android/app/build.gradle");
+            }
+            src = nextCode;
+            const nextName = src.replace(/\bversionName\s+"[^"]*"/, `versionName "${versionName}"`);
+            if (nextName === src && !src.includes(`versionName "${versionName}"`)) {
+              throw new Error("Failed to patch versionName in android/app/build.gradle");
+            }
+            src = nextName;
+            fs.writeFileSync(gradlePath, src, "utf8");
+            console.log(`Patched ${gradlePath}: versionCode=${versionCode}, versionName="${versionName}"`);
+          '
+
       - name: Build Android APK (Signed Release if secrets set, else Sideloadable Debug)
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
