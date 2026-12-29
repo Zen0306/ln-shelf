@@ -3,7 +3,7 @@
 ## Post-v1.0 (`v1.0.1`): Native Android TTS Bridge, Multi-File Sequential EPUB Import & Vercel Config
 
 - **Date**: 2026-12-29
-- **Status**: Completed & Pushed to `main` (untagged pending on-device Android verification)
+- **Status**: Completed & Released (`v1.0.1` — verified on real Android device)
 
 ### Implemented Scope
 - **`vercel.json`**: Added zero-install static deployment config (`"installCommand": ""`, `"buildCommand": ""`, `"outputDirectory": "."`) with `Cache-Control: no-cache` on `/sw.js` and `/manifest.webmanifest`.
