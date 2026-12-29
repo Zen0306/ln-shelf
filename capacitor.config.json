@@ -1,0 +1,14 @@
+{
+  "appId": "io.github.zen0306.lnshelf",
+  "appName": "LN Shelf",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#0f131a",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0f131a",
+    "allowMixedContent": false
+  }
+}

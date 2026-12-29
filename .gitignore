@@ -17,3 +17,9 @@ node_modules/
 # Test artifacts & screenshots
 test-results/
 playwright-report/
+
+# Capacitor Android packaging outputs
+www/
+android/
+*.apk
+

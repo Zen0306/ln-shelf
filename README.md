@@ -10,13 +10,13 @@
 - **Unified Multi-Mode Reader Experience**: One canonical `ReaderState` (`STORES.PROGRESS`) powering **Continuous Scroll**, **Visual Novel (VN Box)**, and **Listen (Web Speech API TTS)** modes with exact-beat auto-resume (`"Resumed here"` indicator), seamless mode switching preserving the exact `paragraphId`, spoiler-safe Cold Open & Episode Complete screens, Reading Personalization (**AMOLED Black `#000000`** reader canvas + 4 app themes, font size, line height, local system font stacks, reading width, non-destructive Bionic Reading), zero-`innerHTML` Translator Note / Footnote popovers, in-reader Bookmark/Quote/Note creation, progressive illustration auto-unlocking, and a 3-tier responsive **Navigation Sheet** (Phone bottom sheet, Tablet modal drawer, Desktop persistent side panel) with live Chapters/Episodes, Bookmarks, and Illustrations tabs.
 - **Bookmarks, Pinned Quotes, Scene Notes & Progressive Spoiler-Safe Gallery**: Canonical `(bookId, chapterId, paragraphId)` anchoring keeps bookmarks, quotes, and notes 100% stable across episode splits, merges, and resets; dedicated `#/bookmarks` global route provides live multi-token search, volume/kind/sort filtering, accessible Edit/Delete modals, and one-tap `"Jump to Scene"`; dedicated `#/gallery` global route and reusable accessible **Lightbox** protect unread artwork behind strict Spoiler Shields (zero `<img>`, zero metadata leaks, zero Blob URLs until unlocked via genuine reading progress or explicit per-book `"Unlock All (Spoilers)"` confirmation).
 - **Memory-Safe JSON Backup & Restore**: Export and import versioned (`ln-shelf-backup` v1) JSON backups covering reading progress, bookmarks/pinned quotes/scene notes, progressive illustration unlock states, manual episode boundary overrides, volume metadata, and allowlisted settings—re-linking automatically to imported volumes by `bookId`/`contentHash` without duplicating EPUB binaries or leaking locked artwork spoilers. Includes strict payload security guards (`15 MB` ceiling, depth-12 walk, `__proto__`/`constructor`/`prototype` rejection), zero-write Dry-Run Preview, **Merge** (newer-wins + monotonic unlocks) and **Replace** (confirmation `alertdialog`, never deleting local EPUBs or creating orphans, automatically rebuilding reset manual episodes) conflict modes, and immediate cross-route synchronization.
-- **Offline-First PWA & Durable Local Storage**: Installable Web App Manifest and versioned Service Worker (`ln-shelf-shell-v13`, 67 local static assets including bundled `vendor/jszip.min.js`) while reserving a 10-store IndexedDB database (`ln-shelf-db` v1) exclusively for books, immutable original EPUB blobs, covers, chapters, paragraphs, episodes, illustrations, reading progress, bookmarks, and persisted settings.
-- **Untrusted EPUB & Backup Security**: Curated themes (**Midnight** default, **Dusk**, **Sepia**, **Paper**, plus Reader-scoped **AMOLED Black**) persisted in IndexedDB, strict Content Security Policy (`script-src 'self'`, zero `unsafe-eval`), strictly **zero `innerHTML`** across all `src/**`, multi-layered ZIP bomb protection, zero-network detached XHTML parsing/sanitization, explicit SVG policy, magic-byte raster image verification, and prototype-pollution-safe JSON backup validation.
-- **Modular Architecture**: Clean separation across core utilities, database, EPUB processing, virtual episodes, library management, unified reader & TTS modes, bookmarks & notes, progressive spoiler-safe illustrations & lightbox, and backup/restore modules.
+- **Offline-First PWA & Standalone Android `.apk`**: Installable Web App Manifest and versioned Service Worker (`ln-shelf-shell-v14`, 69 local static assets including bundled `vendor/jszip.min.js`) for Web/GitHub Pages, plus a zero-bundler **Capacitor v8** Android `.apk` package (100% offline on first launch, skipping SW registration inside native WebView, Android hardware Back button integration, and a strictly manual opt-in `#/settings` Update Check). All book content lives exclusively in a 10-store IndexedDB database (`ln-shelf-db` v1).
+- **Untrusted EPUB & Backup Security**: Curated themes (**Midnight** default, **Dusk**, **Sepia**, **Paper**, plus Reader-scoped **AMOLED Black**) persisted in IndexedDB, strict Content Security Policy (`script-src 'self'`, `connect-src 'self' https://api.github.com` strictly for manual opt-in update checks, zero `unsafe-eval`), strictly **zero `innerHTML`** across all `src/**`, multi-layered ZIP bomb protection, zero-network detached XHTML parsing/sanitization, explicit SVG policy, magic-byte raster image verification, and prototype-pollution-safe JSON backup validation.
+- **Modular Architecture**: Clean separation across core utilities (incl. Capacitor native bridge & opt-in update checker), database, EPUB processing, virtual episodes, library management, unified reader & TTS modes, bookmarks & notes, progressive spoiler-safe illustrations & lightbox, and backup/restore modules.
 
-## Running Locally
+## Running Locally (Web PWA)
 
-Requires **Node.js 18+** (uses only Node's built-in `http`, `fs`, `path`, and `url` modules—no `npm install` needed).
+Requires **Node.js 18+** (uses only Node's built-in `http`, `fs`, `path`, and `url` modules—no `npm install` needed for the web app).
 
 ```bash
 node scripts/serve.mjs
@@ -32,29 +32,50 @@ node scripts/serve.mjs --port 4173 --base-path /ln-shelf
 
 Then open `http://127.0.0.1:4173/` (or your configured `--base-path`) in a modern browser.
 
-## Project Structure (Complete — Phases 1–8)
+## Building & Downloading the Android `.apk` (Capacitor v8 + GitHub Actions)
+
+LN Shelf ships with an automated GitHub Actions workflow (`.github/workflows/build-android-apk.yml`) so you do not need Android Studio installed locally:
+
+1. **Download a CI build**: Open the repository's **Actions → Build Android APK** tab, click **Run workflow** (or select the latest run on `main`), and download the **`ln-shelf-v1.0.0-apk`** artifact.
+2. **Tagged Releases**: Pushing a tag such as `v1.0.0` automatically builds `ln-shelf-v1.0.0.apk` and attaches it to the GitHub Release (discoverable via `#/settings` → **Check for Updates**).
+3. **Optional Release Signing**: Out of the box, CI produces a sideloadable debug APK (`./gradlew assembleDebug`). To build signed release APKs automatically, add repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`.
+4. **Local Capacitor staging** (optional):
+   ```bash
+   npm install
+   npm run cap:prepare   # Stages strictly the 69 clean static web assets into gitignored www/
+   npx cap add android && npx cap sync android
+   ```
+
+## Project Structure (Complete — Phases 1–8 + Capacitor Android `.apk`)
 
 ```text
 ln-shelf/
+├── .github/workflows/
+│   └── build-android-apk.yml     # Automated Capacitor v8 Android APK build & Release workflow
+├── package.json                  # Minimal devDependencies-only Capacitor v8 packaging manifest
+├── capacitor.config.json         # Capacitor Android config (webDir: www, androidScheme: https)
 ├── index.html                    # Semantic HTML5 shell + strict CSP + local JSZip
 ├── manifest.webmanifest          # PWA manifest (relative paths)
-├── sw.js                         # Versioned app-shell Service Worker (v13, 67 assets)
+├── sw.js                         # Versioned app-shell Service Worker (v14, 69 assets)
 ├── assets/
 │   └── icons/                    # Locally generated SVG & PNG PWA icons
 ├── vendor/
 │   ├── jszip.min.js              # Locally bundled JSZip 3.10.2 (zero CDN)
 │   └── jszip.LICENSE.txt         # JSZip license notice
 ├── docs/
-│   ├── ARCHITECTURE.md           # Full system architecture (10-store IDB, EPUB security, Library, Episodes, Reader, Bookmarks, Gallery & Backup)
-│   └── DEVLOG.md                 # Complete Phases 1–8 engineering & verification log
+│   ├── ARCHITECTURE.md           # Full system architecture (10-store IDB, EPUB security, Library, Episodes, Reader, Bookmarks, Gallery, Backup & Capacitor APK)
+│   └── DEVLOG.md                 # Complete Phases 1–8 & Post-v1.0 engineering & verification log
 ├── scripts/
-│   └── serve.mjs                 # Zero-dependency local static HTTP server
+│   ├── serve.mjs                 # Zero-dependency local static HTTP server
+│   └── prepare-capacitor-www.mjs # Deterministic clean www/ staging script for Capacitor APK builds
 └── src/
-    ├── app.js                    # Async bootstrap (DB, settings, quota, importer, episodes, covers, library, bookmarks, illustrations, backup, readerState, shell, PWA)
+    ├── app.js                    # Async bootstrap (DB, settings, quota, importer, episodes, covers, library, bookmarks, illustrations, backup, readerState, shell, PWA, native Back)
     ├── core/
     │   ├── events.js             # Lightweight pub/sub event bus
     │   ├── ids.js                # Canonical deterministic ID builders & validators
-    │   ├── pwa.js                # SW registration, update & online/offline tracker
+    │   ├── native-bridge.js      # Zero-bundler Capacitor native WebView detection & hardware Back button bridge
+    │   ├── update-checker.js     # Strictly manual opt-in GitHub Releases update checker (0 auto-fetches)
+    │   ├── pwa.js                # SW registration (skipped inside Capacitor), update & online/offline tracker
     │   ├── router.js             # Hash-based SPA router with #/reader/<bookId> deep-links & history support
     │   └── viewport.js           # 3-tier viewport & orientation observer
     ├── db/

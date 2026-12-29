@@ -3,7 +3,7 @@
  *
  * Policy:
  * - Pre-caches ONLY the explicit static application shell allowlist under a
- *   versioned Cache Storage key (`ln-shelf-shell-v13`).
+ *   versioned Cache Storage key (`ln-shelf-shell-v14`).
  * - Resolves all asset URLs relative to `self.registration.scope` so both root
  *   (`/`) and subpath (`/ln-shelf/`) deployments work identically.
  * - Cleans up obsolete `ln-shelf-shell-*` cache versions on activate.
@@ -12,7 +12,7 @@
  */
 
 const CACHE_PREFIX = 'ln-shelf-shell-';
-const CACHE_VERSION = 'v13';
+const CACHE_VERSION = 'v14';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 const APP_SHELL_ASSETS = Object.freeze([
@@ -38,6 +38,8 @@ const APP_SHELL_ASSETS = Object.freeze([
   './src/core/ids.js',
   './src/core/viewport.js',
   './src/core/router.js',
+  './src/core/native-bridge.js',
+  './src/core/update-checker.js',
   './src/core/pwa.js',
   './src/db/errors.js',
   './src/db/schema.js',

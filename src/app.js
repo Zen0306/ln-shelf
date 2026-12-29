@@ -14,6 +14,7 @@ import { createEventBus } from './core/events.js';
 import { createViewportObserver } from './core/viewport.js';
 import { createRouter } from './core/router.js';
 import { createPwaController } from './core/pwa.js';
+import { attachHardwareBackButton } from './core/native-bridge.js';
 import { createDatabase } from './db/database.js';
 import { createSettingsStore } from './db/settings-store.js';
 import { createStorageQuotaManager } from './db/quota.js';
@@ -70,6 +71,19 @@ async function bootstrap() {
   shell.start();
   router.start();
   pwa.start();
+
+  const backButtonHandle = attachHardwareBackButton((info) =>
+    shell.handleHardwareBack(info)
+  );
+  if (backButtonHandle.active) {
+    window.addEventListener(
+      'pagehide',
+      () => {
+        backButtonHandle.destroy();
+      },
+      { once: true }
+    );
+  }
 
   // Monitor quota & request persistent storage asynchronously without blocking first paint
   quota.init({ requestPersist: true }).catch((error) => {

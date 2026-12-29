@@ -1,5 +1,28 @@
 # LN Shelf — Development Log
 
+## Post-v1.0: Capacitor Android `.apk` Packaging, Native WebView Guard & GitHub Actions CI
+
+- **Date**: 2026-12-29
+- **Status**: Completed (Executed across 2 approval-gated stages)
+
+### Implemented Scope
+
+#### Stage 1 — Capacitor v8 Packaging, Native Bridge, Opt-In Update Check & SW `v14`
+- **`package.json`**, **`capacitor.config.json`**, **`scripts/prepare-capacitor-www.mjs`**, **`.gitignore`**: Added minimal `devDependencies`-only packaging manifest pinning `@capacitor/core`, `@capacitor/cli`, `@capacitor/android`, and `@capacitor/app` to **`^8.0.0`** (Guardrail #1, zero web runtime dependencies), configured `appId: "io.github.zen0306.lnshelf"`, `webDir: "www"`, and `server.androidScheme: "https"`, added deterministic `prepare-capacitor-www.mjs` staging strictly the 69 clean static web assets while excluding `node_modules/`, `.git/`, `docs/`, `scripts/`, `sw.js`, `.epub`, and `.apk`, and gitignored `www/`, `android/`, and `*.apk` (Guardrail #2).
+- **`src/core/native-bridge.js`**, **`src/core/pwa.js`**, **`src/app.js`**, **`src/ui/shell.js`**: Implemented zero-bundler Capacitor detection (`isNativeApp`, `getRuntimeKind`, `getRuntimeLabel`) skipping `sw.js` registration inside native WebViews (`swStatus: 'native-bundled'`), extracted shared `handleDismissTopOverlay()` for layered `Escape` and Android hardware Back precedence (`handleHardwareBack` → Lightbox → Backup Replace → Book Details → Reader overlays/NavSheet → Bookmarks/Gallery → Library Series → Context Panel → route back → `App.exitApp()` on `#/library`).
+- **`src/core/update-checker.js`**, **`index.html`**, **`sw.js`**: Added strictly manual/opt-in `#/settings` **Check for Updates** (`#btn-check-updates`, `0` automatic fetches on load, offline short-circuit with `0` network calls, strict `https://github.com/Zen0306/ln-shelf/` URL validation), widened CSP strictly to `connect-src 'self' https://api.github.com`, and bumped `sw.js` to **`ln-shelf-shell-v14` (69 allowlisted local assets, 0 EPUBs cached)**.
+
+#### Stage 2 — Automated GitHub Actions `.apk` CI Workflow & Documentation
+- **`.github/workflows/build-android-apk.yml`**: Added automated CI workflow triggered on `workflow_dispatch`, `main` pushes, and `v*` tags with `permissions: contents: write` (Guardrail #1), `~/.gradle/caches` & `~/.gradle/wrapper` caching, out-of-the-box sideloadable `./gradlew assembleDebug` fallback (and automatic signed `./gradlew assembleRelease` when optional `ANDROID_KEYSTORE_*` secrets are configured — Guardrail #2), 30-day artifact upload (`ln-shelf-v<version>.apk`), and automatic `gh release` attachment on `v*` tags.
+
+### Verification Results (2026-12-29)
+- **Full-repo static & staging audits**: `ALL_REPO_JS_SYNTAX_OK (files_checked=55)`, `ZERO_HTML_SINKS_ALL_SRC_OK`, `SW_V14_DB_V1_CAP8_AUDIT_OK { ver: 'v14', count: 69, unique: 69, missing: [], epubs: 0, dbVer: 1, stores: 10, webDir: 'www', capPinnedV8: true }`, `[cap:prepare --dry-run] Verified 69 clean static assets for Capacitor www/ (0 forbidden files)`, `WORKFLOW_YAML_STRUCTURE_OK (lines=131, zero_tabs=true, guardrails=2/2)`.
+- **All 8 Node ESM unit suites (`62/62 PASS`)**: `test_capacitor_packaging_unit.mjs` (`8/8 PASS`) + all 7 Phases 2–8 unit suites (`54/54 PASS`).
+- **Capacitor & Web PWA Playwright suite (`scratch/verify_capacitor_bridge_browser.py` — `5/5 PASS`)**: Mocked native WebView SW skip (`swRegisterAttempts=0`, `swStatus=native-bundled`), hardware Back button precedence, manual Update Check (offline `0` fetches + mocked `v1.2.0` APK link, `0` CSP errors), 4-theme WCAG AA contrast (`min=5.57:1`), and Web PWA SW `v14` (`69` assets, `0` EPUBs) offline at `/` and `/ln-shelf/`.
+- **Master Full-App 5-Route E2E QA (`scratch/verify_phase8_final_qa.py` — `5/5 PASS`)**: Continuous 5-route lifecycle + Backup/Restore Merge & Replace, 4-theme + AMOLED Black WCAG AA contrast (`min=5.57:1`), 5-viewport `0px` overflow + 10-store cascade delete, `URL_SPY={'created': 42, 'revoked': 42, 'leaked': 0}` (`0` CSP, `0` external requests, `0` console/page errors), and SW `v13 → v14` (`69` assets, `0` EPUBs) offline at `/` and `/ln-shelf/`.
+
+---
+
 ## Phase 8: Memory-Safe JSON Backup, Restore & Final Release Hardening (Final Phase)
 
 - **Date**: 2026-12-29

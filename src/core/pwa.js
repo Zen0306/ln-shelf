@@ -6,12 +6,20 @@
  * - Captures installability prompt (`beforeinstallprompt`) when supported.
  */
 
+import { isNativeApp, getRuntimeKind } from './native-bridge.js';
+
 export function createPwaController(events) {
+  const nativeApp = isNativeApp();
+  const runtime = getRuntimeKind();
+  const swSupported = !nativeApp && typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
+
   let state = {
     online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
-    swSupported: 'serviceWorker' in navigator,
-    swStatus: 'serviceWorker' in navigator ? 'registering' : 'unsupported',
-    swScope: null,
+    isNative: nativeApp,
+    runtime,
+    swSupported,
+    swStatus: nativeApp ? 'native-bundled' : swSupported ? 'registering' : 'unsupported',
+    swScope: nativeApp ? 'bundled-apk' : null,
     updateAvailable: false,
     canInstall: false,
   };
@@ -57,6 +65,10 @@ export function createPwaController(events) {
   }
 
   async function registerServiceWorker() {
+    if (nativeApp) {
+      updateState({ swStatus: 'native-bundled', swScope: 'bundled-apk' });
+      return;
+    }
     if (!state.swSupported) {
       updateState({ swStatus: 'unsupported' });
       return;

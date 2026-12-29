@@ -35,6 +35,8 @@ import { createBookmarksView } from '../bookmarks/bookmarks-view.js';
 import { createGalleryView } from '../illustrations/gallery-view.js';
 import { isAnyLightboxOpen, closeActiveLightbox } from '../illustrations/lightbox.js';
 import { createBackupPanel } from '../backup/backup-panel.js';
+import { getRuntimeLabel } from '../core/native-bridge.js';
+import { APP_VERSION, checkForAppUpdate } from '../core/update-checker.js';
 
 export const THEMES = Object.freeze([
   Object.freeze({
@@ -167,6 +169,8 @@ export function createAppShell({
   let importJob = null;
   /** @type {{ kind: 'success' | 'error' | 'warning', message: string } | null} */
   let importFeedback = null;
+  /** @type {{ checking: boolean, result: Awaited<ReturnType<typeof checkForAppUpdate>> | null }} */
+  let updateCheckState = { checking: false, result: null };
 
   // Shell DOM references
   const appShell = document.getElementById('app-shell');
@@ -1448,6 +1452,8 @@ export function createAppShell({
         );
 
     const diagnosticsRows = [
+      ['App Version', `v${APP_VERSION}`, 'settings-app-version-val'],
+      ['Runtime', getRuntimeLabel(), 'settings-runtime-val'],
       ['Layout Tier', `${vp.tier} (${vp.width}×${vp.height})`, null],
       [
         'Orientation',
@@ -1459,6 +1465,54 @@ export function createAppShell({
       ['SW Scope', pwaState.swScope || 'pending', null],
       ['Theme State', getThemeStateText(activeThemeId), 'settings-theme-state-val'],
     ];
+
+    async function handleCheckForUpdates() {
+      if (updateCheckState.checking) return;
+      updateCheckState = { checking: true, result: updateCheckState.result };
+      rerenderSettingsPreservingFocus();
+
+      const res = await checkForAppUpdate({
+        currentVersion: APP_VERSION,
+        online: pwa.getState().online,
+      });
+      updateCheckState = { checking: false, result: res };
+      rerenderSettingsPreservingFocus();
+      announce(res.message);
+    }
+
+    const updateRes = updateCheckState.result;
+    const updateNoticeEl = updateRes
+      ? el(
+          'div',
+          {
+            className:
+              updateRes.status === 'update-available' || updateRes.status === 'up-to-date'
+                ? 'storage-notice storage-notice--ok'
+                : 'storage-notice storage-notice--warning',
+            id: 'settings-update-status',
+            role: updateRes.status === 'error' ? 'alert' : 'status',
+          },
+          [
+            createIcon(
+              updateRes.status === 'update-available' || updateRes.status === 'up-to-date'
+                ? 'check'
+                : 'warning',
+              'icon icon--sm'
+            ),
+            el('span', { textContent: updateRes.message }),
+            updateRes.status === 'update-available' && (updateRes.apkUrl || updateRes.releaseUrl)
+              ? el('a', {
+                  className: 'btn btn--primary',
+                  id: 'link-update-download',
+                  href: updateRes.apkUrl || updateRes.releaseUrl,
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                  textContent: updateRes.apkUrl ? 'Download APK' : 'View Release',
+                })
+              : null,
+          ]
+        )
+      : null;
 
     const { backupCard, summaryCard } = backupPanel.createSettingsCards();
 
@@ -1510,17 +1564,27 @@ export function createAppShell({
                 ])
               )
             ),
-            pwaState.canInstall
-              ? el('div', { className: 'install-action-row' }, [
-                  el('button', {
+            el('div', { className: 'install-action-row' }, [
+              el('button', {
+                type: 'button',
+                className: 'btn btn--secondary',
+                id: 'btn-check-updates',
+                disabled: updateCheckState.checking,
+                'aria-busy': updateCheckState.checking ? 'true' : null,
+                textContent: updateCheckState.checking ? 'Checking…' : 'Check for Updates',
+                onClick: handleCheckForUpdates,
+              }),
+              pwaState.canInstall
+                ? el('button', {
                     type: 'button',
                     className: 'btn btn--primary',
                     id: 'btn-install-pwa',
                     textContent: 'Install LN Shelf App',
                     onClick: () => pwa.promptInstall(),
-                  }),
-                ])
-              : null,
+                  })
+                : null,
+            ]),
+            updateNoticeEl,
           ]),
         ]),
       ]),
@@ -1902,6 +1966,66 @@ export function createAppShell({
     renderContextPanel();
   }
 
+  /**
+   * Dismiss the highest-priority open overlay, modal, popover, or drill-down.
+   * Shared by both keyboard `Escape` and Capacitor Android hardware Back.
+   *
+   * @param {{ isEditable?: boolean }} [options]
+   * @returns {boolean} True if an overlay was dismissed.
+   */
+  function handleDismissTopOverlay({ isEditable = false } = {}) {
+    // Highest priority across both #/gallery and #/reader Navigation Sheet
+    if (closeActiveLightbox({ restoreFocus: true })) {
+      announce('Closed illustration viewer.');
+      return true;
+    }
+    if (backupPanel?.handleEscape()) {
+      return true;
+    }
+    if (bookDetailModal?.handleEscape()) {
+      return true;
+    }
+    // Guardrail #2: Close Reader Footnote Popover, Bookmark Dialog, Appearance Drawer, or Nav Sheet
+    if (readerView?.handleEscape()) {
+      return true;
+    }
+    if (bookmarksView.handleEscape()) {
+      return true;
+    }
+    if (galleryView.handleEscape()) {
+      return true;
+    }
+    if (!isEditable && libraryView.handleEscape()) {
+      return true;
+    }
+    if (contextOpen) {
+      setContextOpen(false, { returnFocus: true });
+      announce('Contextual panel closed.');
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Handle Android hardware Back button presses routed through `src/core/native-bridge.js`.
+   *
+   * @param {{ canGoBack?: boolean }} [info]
+   * @returns {'dismissed' | 'navigate-back' | 'exit'}
+   */
+  function handleHardwareBack({ canGoBack = false } = {}) {
+    if (handleDismissTopOverlay({ isEditable: false })) {
+      return 'dismissed';
+    }
+    if (router.getCurrentRouteId() !== 'library') {
+      if (canGoBack) {
+        return 'navigate-back';
+      }
+      router.navigate('library');
+      return 'dismissed';
+    }
+    return 'exit';
+  }
+
   function handleKeydown(event) {
     const target = event.target;
     const isEditable =
@@ -1912,41 +2036,8 @@ export function createAppShell({
         target.tagName === 'SELECT');
 
     if (event.key === 'Escape') {
-      // Highest Escape priority across both #/gallery and #/reader Navigation Sheet
-      if (closeActiveLightbox({ restoreFocus: true })) {
+      if (handleDismissTopOverlay({ isEditable })) {
         event.preventDefault();
-        announce('Closed illustration viewer.');
-        return;
-      }
-      if (backupPanel?.handleEscape()) {
-        event.preventDefault();
-        return;
-      }
-      if (bookDetailModal?.handleEscape()) {
-        event.preventDefault();
-        return;
-      }
-      // Guardrail #2: Close Reader Footnote Popover or Appearance Drawer first (even if range slider has focus)
-      if (readerView?.handleEscape()) {
-        event.preventDefault();
-        return;
-      }
-      if (bookmarksView.handleEscape()) {
-        event.preventDefault();
-        return;
-      }
-      if (galleryView.handleEscape()) {
-        event.preventDefault();
-        return;
-      }
-      if (!isEditable && libraryView.handleEscape()) {
-        event.preventDefault();
-        return;
-      }
-      if (contextOpen) {
-        event.preventDefault();
-        setContextOpen(false, { returnFocus: true });
-        announce('Contextual panel closed.');
         return;
       }
     }
@@ -2119,5 +2210,6 @@ export function createAppShell({
     setSidebarCollapsed,
     setContextOpen,
     openReaderAtAnchor,
+    handleHardwareBack,
   });
 }
